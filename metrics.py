@@ -61,10 +61,10 @@ def score_mode(mode, point, reference):
     quality_penalty = 0.0
     size_penalty = 0.0
     if mode == "compact":
-        bonus = min(MAX_BONUS, 25.0 * saving)
+        bonus = min(MAX_BONUS, 10.0 * saving)
         quality_penalty = 5.0 * max(0.0, -delta - COMPACT_DB_TOLERANCE)
     else:
-        bonus = min(MAX_BONUS, 2.5 * delta)
+        bonus = min(MAX_BONUS, 1.25 * delta)
         size_penalty = 25.0 * max(0.0, size_ratio - (1.0 + FIDELITY_EXTRA_SIZE))
 
     points = BASELINE_PER_MODE + bonus - quality_penalty - size_penalty
