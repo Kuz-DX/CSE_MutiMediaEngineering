@@ -37,14 +37,17 @@ def rgb_to_ycbcr(image):
     return np.stack((y, cb, cr), axis=2)
 
 
-def ycbcr_to_rgb(ycbcr):
+def ycbcr_to_rgb(ycbcr, *, round_pixels=False):
     y, cb, cr = ycbcr.transpose(2, 0, 1)
     cb = cb - 128
     cr = cr - 128
     r = y + 1.402 * cr
     g = y - 0.344136 * cb - 0.714136 * cr
     b = y + 1.772 * cb
-    return np.clip(np.stack((r, g, b), axis=2), 0, 255).astype(np.uint8)
+    rgb = np.clip(np.stack((r, g, b), axis=2), 0, 255)
+    if round_pixels:
+        rgb = np.rint(rgb)
+    return rgb.astype(np.uint8)
 
 
 def block_split(channel):
@@ -629,8 +632,8 @@ def decode(bitstream, metadata):
         raise ValueError("Unknown mode ID in the stream.")
 
     # Both starter modes used raw RLE and omitted the coding field.
+    coding = metadata.get("coding")
     if "coding" in metadata:
-        coding = metadata["coding"]
         if mode_id == 0 and coding == "context-arithmetic":
             return decode_compact(bitstream, h, w, metadata.get("subsampling"))
         if mode_id != 1 or coding != "arithmetic":
@@ -644,4 +647,4 @@ def decode(bitstream, metadata):
     cr, offset = decode_channel_from_rle(bitstream, offset, QC, h, w, c_scale)
     if offset != len(bitstream):
         raise ValueError("Trailing bytes after the three RLE channels.")
-    return ycbcr_to_rgb(np.stack((y, cb, cr), axis=2))
+    return ycbcr_to_rgb(np.stack((y, cb, cr), axis=2), round_pixels=(coding == "arithmetic"))
